@@ -13,8 +13,7 @@ class FindTutorPage extends StatelessWidget {
     return const OnboardingPage(
       eyebrow: 'Find your tutor',
       title: 'Learn from people who get you.',
-      body:
-          'Browse verified tutors by subject, level and availability, and book a lesson in seconds.',
+      body: 'Browse verified tutors by subject, level and availability, and book a lesson in seconds.',
       art: _FindTutorArt(),
     );
   }
@@ -77,21 +76,28 @@ class _FindTutorArtState extends State<_FindTutorArt>
       builder: (BuildContext context, Widget? child) {
         final double t = _intro.value;
         final double float = _float.value;
-        final double bob =
-            (float < 0.5 ? float : 1 - float) * 2 * 6 - 3;
+        final double bob = (float < 0.5 ? float : 1 - float) * 2 * 6 - 3;
         return Center(
           child: Transform.translate(
             offset: Offset(0, bob),
-            child: SizedBox(
-              width: 300,
-              height: 300,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: <Widget>[
-                  for (int i = 0; i < 3; i++)
-                    _fanCard(i, t, float),
-                ],
-              ),
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final double w = constraints.maxWidth;
+                final double cardWidth = (w * 0.76)
+                    .clamp(180.0, 260.0)
+                    .toDouble();
+                return SizedBox(
+                  width: w,
+                  height: cardWidth * 1.1,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      for (int i = 0; i < 3; i++)
+                        _fanCard(i, t, float, w, cardWidth),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         );
@@ -99,7 +105,7 @@ class _FindTutorArtState extends State<_FindTutorArt>
     );
   }
 
-  Widget _fanCard(int i, double t, double float) {
+  Widget _fanCard(int i, double t, double float, double w, double cardWidth) {
     final double start = 0.15 + i * 0.18;
     final double enter = OnboardingMotion.stage(
       t,
@@ -111,20 +117,24 @@ class _FindTutorArtState extends State<_FindTutorArt>
     final double bob =
         (float < 0.5 ? float : 1 - float) * 2 * (4 + i * 2) - (4 + i * 2);
 
-    final List<double> xs = <double>[14, 150, 286];
-    final List<double> ys = <double>[150, 40, 150];
-    final List<double> rots = <double>[-0.10, 0.0, 0.10];
+    const List<double> xFractions = <double>[0.10, 0.50, 0.90];
+    const List<double> topFractions = <double>[0.30, -0.05, 0.30];
+    const List<double> rots = <double>[-0.10, 0.0, 0.10];
+
+    final double desiredLeft = xFractions[i] * w - cardWidth / 2;
+    final double left = desiredLeft.clamp(0.0, w - cardWidth).toDouble();
+    final double boxHeight = cardWidth * 1.1;
 
     return Positioned(
-      left: xs[i] - 130,
-      top: ys[i] - 70,
+      left: left,
+      top: topFractions[i] * boxHeight,
       child: Opacity(
         opacity: eased,
         child: Transform.translate(
           offset: Offset((1 - eased) * 40, (1 - eased) * 30 + bob),
           child: Transform.rotate(
             angle: rots[i],
-            child: _TutorPreviewCard(index: i),
+            child: _TutorPreviewCard(index: i, width: cardWidth),
           ),
         ),
       ),
@@ -133,9 +143,10 @@ class _FindTutorArtState extends State<_FindTutorArt>
 }
 
 class _TutorPreviewCard extends StatelessWidget {
-  const _TutorPreviewCard({required this.index});
+  const _TutorPreviewCard({required this.index, required this.width});
 
   final int index;
+  final double width;
 
   static const List<String> _names = <String>['Amara', 'Daniel', 'Lena'];
   static const List<String> _subjects = <String>[
@@ -154,7 +165,7 @@ class _TutorPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     return Container(
-      width: 260,
+      width: width,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.card,
@@ -259,10 +270,7 @@ class _TutorPreviewCard extends StatelessWidget {
         children: <Widget>[
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, color: color),
-          ),
+          Text(label, style: TextStyle(fontSize: 11, color: color)),
         ],
       ),
     );
