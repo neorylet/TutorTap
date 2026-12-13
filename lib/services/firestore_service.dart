@@ -473,8 +473,6 @@ class FirestoreService {
     return mockExams.doc(mockId).set(exam.toMap());
   }
 
-
-
   Future<Booking> confirmSimulatedBooking({
     required String studentId,
     required String tutorId,
@@ -659,8 +657,9 @@ class FirestoreService {
   }
 
   Future<Review?> fetchReviewForBooking(String bookingId) async {
-    final DocumentSnapshot<Map<String, dynamic>> snapshot =
-        await reviews.doc(bookingId).get();
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await reviews
+        .doc(bookingId)
+        .get();
     final Map<String, dynamic>? data = snapshot.data();
     if (!snapshot.exists || data == null) return null;
     return Review.fromMap(bookingId, data);
@@ -773,7 +772,9 @@ class FirestoreService {
     if (idDocumentPublicId != null) {
       data['idDocumentPublicId'] = idDocumentPublicId;
     }
-    return verificationRequests.doc(profile.uid).set(data, SetOptions(merge: true));
+    return verificationRequests
+        .doc(profile.uid)
+        .set(data, SetOptions(merge: true));
   }
 
   Future<VerificationRequest?> fetchVerificationRequest(String uid) async {
@@ -789,6 +790,23 @@ class FirestoreService {
   Stream<List<VerificationRequest>> watchPendingVerificationRequests() {
     return verificationRequests
         .where('status', isEqualTo: 'pending')
+        .snapshots()
+        .map(
+          (QuerySnapshot<Map<String, dynamic>> snapshot) => snapshot.docs
+              .map(
+                (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+                    VerificationRequest.fromMap(<String, dynamic>{
+                      ...doc.data(),
+                      'uid': doc.id,
+                    }),
+              )
+              .toList(growable: false),
+        );
+  }
+
+  Stream<List<VerificationRequest>> watchAllVerificationRequests() {
+    return verificationRequests
+        .orderBy('updatedAt', descending: true)
         .snapshots()
         .map(
           (QuerySnapshot<Map<String, dynamic>> snapshot) => snapshot.docs
@@ -945,28 +963,25 @@ class FirestoreService {
 
   Future<void> markChatRead(String chatId, String uid) {
     return chats.doc(chatId).set(<String, dynamic>{
-      'lastReadAt': <String, dynamic>{
-        uid: FieldValue.serverTimestamp(),
-      },
+      'lastReadAt': <String, dynamic>{uid: FieldValue.serverTimestamp()},
     }, SetOptions(merge: true));
   }
 
-  List<Chat> _chatsFromSnapshot(
-    QuerySnapshot<Map<String, dynamic>> snapshot,
-  ) {
+  List<Chat> _chatsFromSnapshot(QuerySnapshot<Map<String, dynamic>> snapshot) {
     final List<Chat> items = snapshot.docs
         .map(
-          (QueryDocumentSnapshot<Map<String, dynamic>> doc) => Chat.fromMap(
-            <String, dynamic>{
-              ...doc.data(),
-              'chatId': stringFrom(doc.data()['chatId'], doc.id),
-            },
-          ),
+          (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+              Chat.fromMap(<String, dynamic>{
+                ...doc.data(),
+                'chatId': stringFrom(doc.data()['chatId'], doc.id),
+              }),
         )
         .toList(growable: true);
     items.sort((Chat a, Chat b) {
-      final DateTime aTime = a.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final DateTime bTime = b.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final DateTime aTime =
+          a.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final DateTime bTime =
+          b.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
       return bTime.compareTo(aTime);
     });
     return items;
@@ -977,14 +992,9 @@ class FirestoreService {
   ) {
     return snapshot.docs
         .map(
-          (QueryDocumentSnapshot<Map<String, dynamic>> doc) => Message.fromMap(
-            <String, dynamic>{
-              ...doc.data(),
-              'id': doc.id,
-            },
-          ),
+          (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+              Message.fromMap(<String, dynamic>{...doc.data(), 'id': doc.id}),
         )
         .toList(growable: false);
   }
-
 }

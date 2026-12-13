@@ -15,6 +15,8 @@ class VerificationRequest {
     this.idDocumentType,
     this.idDocumentPublicId,
     this.updatedAt,
+    this.reviewedAt,
+    this.reviewedBy,
   });
 
   factory VerificationRequest.fromMap(Map<String, dynamic> map) {
@@ -32,6 +34,8 @@ class VerificationRequest {
       idDocumentType: _stringOrNull(map['idDocumentType']),
       idDocumentPublicId: _stringOrNull(map['idDocumentPublicId']),
       updatedAt: dateTimeFromFirestore(map['updatedAt']),
+      reviewedAt: dateTimeFromFirestore(map['reviewedAt']),
+      reviewedBy: map['reviewedBy'] as String?,
     );
   }
 
@@ -48,9 +52,10 @@ class VerificationRequest {
   final String? idDocumentType;
   final String? idDocumentPublicId;
   final DateTime? updatedAt;
+  final DateTime? reviewedAt;
+  final String? reviewedBy;
 
-  bool get hasIdDocument =>
-      idDocumentUrl != null && idDocumentUrl!.isNotEmpty;
+  bool get hasIdDocument => idDocumentUrl != null && idDocumentUrl!.isNotEmpty;
 
   static String? _stringOrNull(Object? value) {
     if (value == null) return null;

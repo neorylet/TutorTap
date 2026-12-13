@@ -1,13 +1,16 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/utils/pluralize.dart';
 import '../models/module_file.dart';
 import '../models/verification_request.dart';
 import '../providers/auth_provider.dart';
 import '../services/firestore_service.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/pill_button.dart';
+import '../widgets/segmented_control.dart';
 import '../widgets/status_badge.dart';
 import 'document_view_screen.dart';
 import 'screen_scaffold.dart';
@@ -23,13 +26,14 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
   bool _initialized = false;
   late Stream<List<VerificationRequest>> _stream;
   final Set<String> _busy = <String>{};
+  String _view = 'pending';
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_initialized) return;
     _initialized = true;
-    _stream = context.read<FirestoreService>().watchPendingVerificationRequests();
+    _stream = context.read<FirestoreService>().watchAllVerificationRequests();
   }
 
   @override
@@ -47,98 +51,235 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
       ],
       body: StreamBuilder<List<VerificationRequest>>(
         stream: _stream,
-        builder: (BuildContext context, AsyncSnapshot<List<VerificationRequest>> snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snap.hasError) {
-            debugPrint('[ADMIN] verification queue stream failed: ${snap.error}');
-            return const EmptyHint(
-              center: true,
-              icon: Icons.error_outline,
-              title: 'Could not load the queue',
-              message: 'Check your connection and try again.',
-            );
-          }
-          final List<VerificationRequest> items = snap.data ?? const <VerificationRequest>[];
-          if (items.isEmpty) {
-            return const EmptyHint(
-              title: 'Queue is clear',
-              message: 'No tutor applications are waiting for review.',
-              subtitle: 'New applications will appear here as soon as a tutor submits one.',
-              icon: Icons.verified_outlined,
-              center: true,
-            );
-          }
-          return ListView.separated(
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (BuildContext context, int index) {
-              final VerificationRequest request = items[index];
-              final bool busy = _busy.contains(request.uid);
-              return SectionCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            request.displayName.isEmpty ? 'Tutor' : request.displayName,
-                            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        builder:
+            (
+              BuildContext context,
+              AsyncSnapshot<List<VerificationRequest>> snap,
+            ) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snap.hasError) {
+                debugPrint(
+                  '[ADMIN] verification queue stream failed: ${snap.error}',
+                );
+                return const EmptyHint(
+                  center: true,
+                  icon: Icons.error_outline,
+                  title: 'Could not load the queue',
+                  message: 'Check your connection and try again.',
+                );
+              }
+              final List<VerificationRequest> items =
+                  snap.data ?? const <VerificationRequest>[];
+              final List<VerificationRequest> pendingItems = items
+                  .where(
+                    (VerificationRequest request) =>
+                        request.status == 'pending',
+                  )
+                  .toList(growable: false);
+              final List<VerificationRequest> reviewedItems =
+                  items
+                      .where(
+                        (VerificationRequest request) =>
+                            request.status != 'pending',
+                      )
+                      .toList(growable: false)
+                    ..sort(_compareReviewed);
+              final List<VerificationRequest> visible = _view == 'pending'
+                  ? pendingItems
+                  : reviewedItems;
+
+              final int approvedCount = items
+                  .where(
+                    (VerificationRequest request) =>
+                        request.status == 'approved',
+                  )
+                  .length;
+              final int rejectedCount = items
+                  .where(
+                    (VerificationRequest request) =>
+                        request.status == 'rejected',
+                  )
+                  .length;
+              String statLabel(int count, String label) =>
+                  '$count ${pluralize(count, label, label)}';
+              final String statsLine = <String>[
+                statLabel(pendingItems.length, 'pending'),
+                statLabel(approvedCount, 'verified'),
+                statLabel(rejectedCount, 'rejected'),
+              ].join(' · ');
+
+              return Column(
+                children: <Widget>[
+                  Text(
+                    statsLine,
+                    style: text.bodySmall?.copyWith(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedControl<String>(
+                    values: const <String>['pending', 'reviewed'],
+                    value: _view,
+                    onChanged: (String value) => setState(() => _view = value),
+                    labelBuilder: (String value) => value == 'pending'
+                        ? 'Pending (${pendingItems.length})'
+                        : 'Reviewed (${reviewedItems.length})',
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: visible.isEmpty
+                        ? (_view == 'pending'
+                              ? const EmptyHint(
+                                  title: 'Queue is clear',
+                                  message: 'No tutor applications are waiting for review.',
+                                  subtitle: 'New applications will appear here as soon as a tutor submits one.',
+                                  icon: Icons.verified_outlined,
+                                  center: true,
+                                )
+                              : const EmptyHint(
+                                  title: 'No reviewed applications',
+                                  message: 'Approved and rejected applications will appear here.',
+                                  icon: Icons.history,
+                                  center: true,
+                                ))
+                        : ListView.separated(
+                            itemCount: visible.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (BuildContext context, int index) =>
+                                _requestTile(
+                                  visible[index],
+                                  reviewed: _view == 'reviewed',
+                                ),
                           ),
-                        ),
-                        StatusBadge.fromStatus(request.status),
-                      ],
-                    ),
-                    if (request.subjects.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 6),
-                      Text(request.subjects.join(', '), style: text.bodySmall?.copyWith(color: AppColors.inkSoft)),
-                    ],
-                    if (request.headline.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 6),
-                      Text(request.headline, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: AppColors.muted)),
-                    ],
-                    const SizedBox(height: 6),
-                    Text('Email: ${request.recipientEmail}', style: text.bodySmall?.copyWith(color: AppColors.muted)),
-                    const SizedBox(height: 4),
-                    Text('Rate: €${request.hourlyRate.toStringAsFixed(request.hourlyRate % 1 == 0 ? 0 : 2)}/hr', style: text.bodySmall?.copyWith(color: AppColors.muted)),
-                    if (request.bio.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 8),
-                      Text(request.bio, maxLines: 4, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: AppColors.inkSoft)),
-                    ],
-                    const SizedBox(height: 10),
-                    _IdDocumentStrip(request: request),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: PillButton(
-                            label: busy ? 'Please wait…' : 'Approve',
-                            onPressed: busy ? null : () => _review(request, approved: true),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: PillButton(
-                            label: busy ? 'Please wait…' : 'Reject',
-                            variant: PillButtonVariant.secondary,
-                            onPressed: busy ? null : () => _review(request, approved: false),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               );
             },
-          );
-        },
       ),
     );
   }
 
-  Future<void> _review(VerificationRequest request, {required bool approved}) async {
+  int _compareReviewed(VerificationRequest a, VerificationRequest b) {
+    final DateTime? aTime = a.reviewedAt ?? a.updatedAt;
+    final DateTime? bTime = b.reviewedAt ?? b.updatedAt;
+    if (aTime == null && bTime == null) return 0;
+    if (aTime == null) return 1;
+    if (bTime == null) return -1;
+    return bTime.compareTo(aTime);
+  }
+
+  String _reviewedLabel(VerificationRequest request) {
+    final DateTime? when = request.reviewedAt ?? request.updatedAt;
+    final List<String> parts = <String>['Reviewed'];
+    if (when != null) {
+      parts.add(DateFormat('d MMM yyyy').format(when));
+    }
+    final String? reviewer = request.reviewedBy;
+    if (reviewer != null && reviewer.isNotEmpty) {
+      parts.add('by $reviewer');
+    }
+    return parts.join(' ');
+  }
+
+  Widget _requestTile(VerificationRequest request, {required bool reviewed}) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final bool busy = _busy.contains(request.uid);
+    return SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  request.displayName.isEmpty ? 'Tutor' : request.displayName,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              StatusBadge.fromStatus(request.status),
+            ],
+          ),
+          if (request.subjects.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              request.subjects.join(', '),
+              style: text.bodySmall?.copyWith(color: AppColors.inkSoft),
+            ),
+          ],
+          if (request.headline.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              request.headline,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall?.copyWith(color: AppColors.muted),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            'Email: ${request.recipientEmail}',
+            style: text.bodySmall?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Rate: ₱${request.hourlyRate.toStringAsFixed(request.hourlyRate % 1 == 0 ? 0 : 2)}/hr',
+            style: text.bodySmall?.copyWith(color: AppColors.muted),
+          ),
+          if (request.bio.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              request.bio,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall?.copyWith(color: AppColors.inkSoft),
+            ),
+          ],
+          if (reviewed) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              _reviewedLabel(request),
+              style: text.bodySmall?.copyWith(color: AppColors.muted),
+            ),
+          ],
+          const SizedBox(height: 10),
+          _IdDocumentStrip(request: request),
+          if (!reviewed) ...<Widget>[
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: PillButton(
+                    label: busy ? 'Please wait…' : 'Approve',
+                    onPressed: busy
+                        ? null
+                        : () => _review(request, approved: true),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: PillButton(
+                    label: busy ? 'Please wait…' : 'Reject',
+                    variant: PillButtonVariant.secondary,
+                    onPressed: busy
+                        ? null
+                        : () => _review(request, approved: false),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _review(
+    VerificationRequest request, {
+    required bool approved,
+  }) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => ConfirmDialog(
@@ -156,11 +297,11 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
       await context.read<FirestoreService>().reviewVerificationRequest(
-            requestId: request.uid,
-            tutorUid: request.uid,
-            adminUid: adminUid,
-            approved: approved,
-          );
+        requestId: request.uid,
+        tutorUid: request.uid,
+        adminUid: adminUid,
+        approved: approved,
+      );
     } catch (e) {
       debugPrint('[ADMIN] review failed: $e');
       if (mounted) {
@@ -189,7 +330,10 @@ class _IdDocumentStrip extends StatelessWidget {
         children: <Widget>[
           const Icon(Icons.badge_outlined, size: 16, color: AppColors.muted),
           const SizedBox(width: 8),
-          Text('No ID attached', style: text.bodySmall?.copyWith(color: AppColors.muted)),
+          Text(
+            'No ID attached',
+            style: text.bodySmall?.copyWith(color: AppColors.muted),
+          ),
         ],
       );
     }
@@ -197,7 +341,10 @@ class _IdDocumentStrip extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('ID document', style: text.labelMedium?.copyWith(color: AppColors.inkSoft)),
+          Text(
+            'ID document',
+            style: text.labelMedium?.copyWith(color: AppColors.inkSoft),
+          ),
           const SizedBox(height: 6),
           GestureDetector(
             onTap: () {
@@ -205,7 +352,10 @@ class _IdDocumentStrip extends StatelessWidget {
                 context: context,
                 builder: (BuildContext dialogContext) => Dialog(
                   child: InteractiveViewer(
-                    child: Image.network(request.idDocumentUrl!, fit: BoxFit.contain),
+                    child: Image.network(
+                      request.idDocumentUrl!,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
               );
@@ -221,7 +371,10 @@ class _IdDocumentStrip extends StatelessWidget {
                   height: 120,
                   color: AppColors.cardAlt,
                   alignment: Alignment.center,
-                  child: const Icon(Icons.broken_image_outlined, color: AppColors.muted),
+                  child: const Icon(
+                    Icons.broken_image_outlined,
+                    color: AppColors.muted,
+                  ),
                 ),
               ),
             ),
@@ -255,7 +408,10 @@ class _IdDocumentStrip extends StatelessWidget {
             const Icon(Icons.picture_as_pdf_outlined, color: AppColors.forest),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('ID document (PDF)', style: text.bodySmall?.copyWith(color: AppColors.ink)),
+              child: Text(
+                'ID document (PDF)',
+                style: text.bodySmall?.copyWith(color: AppColors.ink),
+              ),
             ),
             const Icon(Icons.open_in_new, size: 16, color: AppColors.muted),
           ],
