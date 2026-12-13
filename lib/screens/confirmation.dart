@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
 import '../models/booking.dart';
-import '../routing/app_routes.dart';
+import '../providers/shell_nav_controller.dart';
 import '../widgets/lottie_slot.dart';
 import '../widgets/meeting_link_box.dart';
 import '../widgets/pill_button.dart';
@@ -76,17 +77,26 @@ class ConfirmationScreen extends StatelessWidget {
             const SizedBox(height: 16),
             PillButton(
               label: 'View bookings',
-              onPressed: () =>
-                  Navigator.of(context)
-                      .pushReplacementNamed(AppRoutes.bookings),
+              // Request the Bookings tab, then unwind the pushed flow back to
+              // the shell. Pushing /bookings would stack a second, nav-less
+              // BookingsScreen on top of this one.
+              onPressed: () {
+                context.read<ShellNavController>().go(2);
+                Navigator.of(context)
+                    .popUntil((Route<dynamic> route) => route.isFirst);
+              },
             ),
             const SizedBox(height: 8),
             PillButton(
               label: 'Back to home',
               variant: PillButtonVariant.text,
-              onPressed: () =>
-                  Navigator.of(context)
-                      .pushReplacementNamed(AppRoutes.studentHome),
+              // Same pattern: switch the shell to Home, then pop to the root
+              // route instead of pushing a bare StudentHomeScreen.
+              onPressed: () {
+                context.read<ShellNavController>().go(0);
+                Navigator.of(context)
+                    .popUntil((Route<dynamic> route) => route.isFirst);
+              },
             ),
           ],
         ),
