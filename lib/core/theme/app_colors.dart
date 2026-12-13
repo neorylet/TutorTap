@@ -40,28 +40,40 @@ abstract final class AppColors {
 
   static const Color transparent = Color(0x00000000);
 
+  // Subject tints
+  static const Color mathSoft = Color(0xFFE9EEF6);
+  static const Color mathInk = Color(0xFF2E4C73);
+  static const Color scienceSoft = Color(0xFFE6EFE9);
+  static const Color scienceInk = Color(0xFF1F5F49);
+  static const Color englishSoft = Color(0xFFF7EAE4);
+  static const Color englishInk = Color(0xFF8C4526);
+  static const Color codingSoft = Color(0xFFEEE7F3);
+  static const Color codingInk = Color(0xFF4E3768);
+  static const Color examSoft = Color(0xFFF7EDD9);
+  static const Color examInk = Color(0xFF8A5A14);
+
   static const SubjectTint _neutralTint = SubjectTint(bg: cardAlt, fg: inkSoft);
 
   static SubjectTint subjectTint(String subject) {
     final String value = subject.toLowerCase();
     if (value.contains('math')) {
-      return const SubjectTint(bg: Color(0xFFE9EEF6), fg: Color(0xFF2E4C73));
+      return const SubjectTint(bg: mathSoft, fg: mathInk);
     }
     if (value.contains('science')) {
-      return const SubjectTint(bg: Color(0xFFE6EFE9), fg: Color(0xFF1F5F49));
+      return const SubjectTint(bg: scienceSoft, fg: scienceInk);
     }
     if (value.contains('english')) {
-      return const SubjectTint(bg: Color(0xFFF7EAE4), fg: Color(0xFF8C4526));
+      return const SubjectTint(bg: englishSoft, fg: englishInk);
     }
     if (value.contains('coding') ||
         value.contains('programming') ||
         value.contains('computer')) {
-      return const SubjectTint(bg: Color(0xFFEEE7F3), fg: Color(0xFF4E3768));
+      return const SubjectTint(bg: codingSoft, fg: codingInk);
     }
     if (value.contains('exam') ||
         value.contains('review') ||
         value.contains('test')) {
-      return const SubjectTint(bg: Color(0xFFF7EDD9), fg: Color(0xFF8A5A14));
+      return const SubjectTint(bg: examSoft, fg: examInk);
     }
     return _neutralTint;
   }
