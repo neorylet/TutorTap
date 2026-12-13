@@ -113,11 +113,16 @@ class SeedService {
             organization: 'TutorTap',
             startYear: 2021,
             endYear: 2026,
-            description: 'Guided students through algebra, calculus, and exam prep.',
+            description:
+                'Guided students through algebra, calculus, and exam prep.',
           ),
         ],
         education: const <TutorEducation>[
-          TutorEducation(school: 'UP Diliman', degree: 'BS Mathematics', year: 2020),
+          TutorEducation(
+            school: 'UP Diliman',
+            degree: 'BS Mathematics',
+            year: 2020,
+          ),
         ],
         certifications: const <TutorCertification>[
           TutorCertification(name: 'TESOL', issuer: 'TESOL Intl', year: 2022),
@@ -142,11 +147,16 @@ class SeedService {
             organization: 'Code Lab',
             startYear: 2022,
             endYear: 2026,
-            description: 'Mentored students in data structures and project work.',
+            description:
+                'Mentored students in data structures and project work.',
           ),
         ],
         education: const <TutorEducation>[
-          TutorEducation(school: 'DLSU', degree: 'BS Computer Science', year: 2021),
+          TutorEducation(
+            school: 'DLSU',
+            degree: 'BS Computer Science',
+            year: 2021,
+          ),
         ],
         certifications: const <TutorCertification>[],
         rate: 600,
@@ -169,11 +179,16 @@ class SeedService {
             organization: 'Freelance',
             startYear: 2020,
             endYear: 2026,
-            description: 'Helped learners improve grammar, essays, and confidence.',
+            description:
+                'Helped learners improve grammar, essays, and confidence.',
           ),
         ],
         education: const <TutorEducation>[
-          TutorEducation(school: 'Ateneo de Manila', degree: 'BA English', year: 2019),
+          TutorEducation(
+            school: 'Ateneo de Manila',
+            degree: 'BA English',
+            year: 2019,
+          ),
         ],
         certifications: const <TutorCertification>[],
         rate: 380,
@@ -223,11 +238,16 @@ class SeedService {
             organization: 'Learning Center',
             startYear: 2019,
             endYear: 2026,
-            description: 'Supported students in reading comprehension and writing.',
+            description:
+                'Supported students in reading comprehension and writing.',
           ),
         ],
         education: const <TutorEducation>[
-          TutorEducation(school: 'UP Baguio', degree: 'BA Communication', year: 2018),
+          TutorEducation(
+            school: 'UP Baguio',
+            degree: 'BA Communication',
+            year: 2018,
+          ),
         ],
         certifications: const <TutorCertification>[],
         rate: 420,
@@ -254,7 +274,11 @@ class SeedService {
           ),
         ],
         education: const <TutorEducation>[
-          TutorEducation(school: 'Mapua', degree: 'BS Computer Engineering', year: 2020),
+          TutorEducation(
+            school: 'Mapua',
+            degree: 'BS Computer Engineering',
+            year: 2020,
+          ),
         ],
         certifications: const <TutorCertification>[],
         rate: 550,
@@ -299,8 +323,7 @@ class SeedService {
       rating: rating,
       ratingCount: reviews,
       verificationStatus: VerificationStatus.verified,
-      avatarUrl:
-          'https://res.cloudinary.com/demo/image/upload/w_200,h_200,c_fill,g_face,q_auto,f_auto/tutortap/avatars/$uid.png',
+      avatarUrl: '', // Demo tutors show initials; the old res.cloudinary.com/demo/ path never existed.
       updatedAt: now,
       slots: _sampleSlots(uid, now),
     );
