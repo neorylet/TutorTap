@@ -35,20 +35,19 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<Booking> bookings = context.select<BookingProvider, List<Booking>>(
-      (BookingProvider provider) => provider.bookings,
-    );
+    final List<Booking> bookings = context
+        .select<BookingProvider, List<Booking>>(
+          (BookingProvider provider) => provider.bookings,
+        );
     final AppUser? user = context.select<AuthProvider, AppUser?>(
       (AuthProvider provider) => provider.currentUser,
     );
-    final List<Booking> upcoming = bookings
-        .where((Booking b) => b.isUpcoming)
-        .toList(growable: false)
-      ..sort((a, b) => a.slotStart.compareTo(b.slotStart));
-    final List<Booking> past = bookings
-        .where((Booking b) => !b.isUpcoming)
-        .toList(growable: false)
-      ..sort((a, b) => b.slotStart.compareTo(a.slotStart));
+    final List<Booking> upcoming =
+        bookings.where((Booking b) => b.isUpcoming).toList(growable: false)
+          ..sort((a, b) => a.slotStart.compareTo(b.slotStart));
+    final List<Booking> past =
+        bookings.where((Booking b) => !b.isUpcoming).toList(growable: false)
+          ..sort((a, b) => b.slotStart.compareTo(a.slotStart));
     final List<Booking> visible = _segment == 0 ? upcoming : past;
     final TextTheme text = Theme.of(context).textTheme;
 
@@ -86,7 +85,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                         )
                       : ListView.separated(
                           itemCount: visible.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
                           itemBuilder: (BuildContext context, int index) {
                             return _BookingRow(booking: visible[index]);
                           },
@@ -176,10 +176,10 @@ class _Segment extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? AppColors.ink : AppColors.muted,
-                ),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: selected ? AppColors.ink : AppColors.muted,
+            ),
           ),
         ),
       ),
@@ -196,28 +196,28 @@ class _BookingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     final DateTime now = DateTime.now();
-    final bool isToday = booking.slotStart.year == now.year &&
+    final bool isToday =
+        booking.slotStart.year == now.year &&
         booking.slotStart.month == now.month &&
         booking.slotStart.day == now.day;
     final Color dateBg = booking.isCancelled
         ? AppColors.cardAlt
         : isToday
-            ? AppColors.ochreSoft
-            : booking.isUpcoming
-                ? AppColors.cardAlt
-                : AppColors.cardAlt;
+        ? AppColors.ochreSoft
+        : booking.isUpcoming
+        ? AppColors.cardAlt
+        : AppColors.cardAlt;
     final Color dateFg = booking.isCancelled
         ? AppColors.muted
         : isToday
-            ? AppColors.ochre
-            : AppColors.inkSoft;
+        ? AppColors.ochre
+        : AppColors.inkSoft;
     final double contentOpacity = booking.isCancelled ? 0.72 : 1.0;
 
     return InkWell(
-      onTap: () => Navigator.of(context).pushNamed(
-        AppRoutes.bookingDetail,
-        arguments: booking,
-      ),
+      onTap: () =>
+          Navigator.of(context)
+              .pushNamed(AppRoutes.bookingDetail, arguments: booking),
       borderRadius: BorderRadius.circular(16),
       child: SectionCard(
         child: Opacity(
@@ -244,9 +244,7 @@ class _BookingRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      DateFormat('MMM')
-                          .format(booking.slotStart)
-                          .toUpperCase(),
+                      DateFormat('MMM').format(booking.slotStart).toUpperCase(),
                       style: text.labelSmall?.copyWith(
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
@@ -275,22 +273,13 @@ class _BookingRow extends StatelessWidget {
                         color: AppColors.muted,
                       ),
                     ),
-                    if (booking.isRescheduled) ...<Widget>[
+                    if (booking.isCancelled ||
+                        booking.isRescheduled) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        booking.rescheduleSummary,
-                        style: text.bodySmall?.copyWith(
-                          fontSize: 11,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
-                    if (booking.isCancelled) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Text(
-                        booking.cancelledBy == 'student'
-                            ? 'Cancelled by you'
-                            : 'Cancelled by tutor',
+                        booking.isCancelled
+                            ? booking.cancellationSummary
+                            : booking.rescheduleSummary,
                         style: text.bodySmall?.copyWith(
                           fontSize: 11,
                           color: AppColors.muted,
