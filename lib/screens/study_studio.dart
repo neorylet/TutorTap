@@ -34,9 +34,10 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<FlashcardDeck> decks = context.select<StudyProvider, List<FlashcardDeck>>(
-      (StudyProvider provider) => provider.decks,
-    );
+    final List<FlashcardDeck> decks = context
+        .select<StudyProvider, List<FlashcardDeck>>(
+          (StudyProvider provider) => provider.decks,
+        );
     final List<MockExam> exams = context.select<StudyProvider, List<MockExam>>(
       (StudyProvider provider) => provider.mockExams,
     );
@@ -46,7 +47,9 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
 
     return ScreenScaffold(
       title: 'Study studio',
-      subtitle: user == null ? 'Sign in to save your study sets.' : 'Your decks and practice exams.',
+      subtitle: user == null
+          ? 'Sign in to save your study sets.'
+          : 'Your decks and practice exams.',
       showBack: false,
       floatingActionButton: FloatingActionButton(
         onPressed: () => Navigator.of(context).pushNamed(AppRoutes.deckForm),
@@ -56,10 +59,20 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Flashcard decks', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Flashcard decks',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 10),
             if (decks.isEmpty)
-              const EmptyHint(message: 'Create a deck to start revising.')
+              const Center(
+                child: EmptyHint(
+                  icon: Icons.style_outlined,
+                  title: 'No decks yet',
+                  message: 'Create a deck to start revising.',
+                  subtitle: 'Tap + to add your first one.',
+                ),
+              )
             else
               ...decks.map(
                 (FlashcardDeck deck) => Padding(
@@ -67,17 +80,18 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
                   child: InkWell(
                     onTap: () {
                       context.read<StudyProvider>().startDeck(deck.id);
-                      Navigator.of(context).pushNamed(
-                        AppRoutes.flashcards,
-                        arguments: deck.id,
-                      );
+                      Navigator.of(context)
+                          .pushNamed(AppRoutes.flashcards, arguments: deck.id);
                     },
                     borderRadius: BorderRadius.circular(16),
                     child: SectionCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(deck.title, style: Theme.of(context).textTheme.titleMedium),
+                          Text(
+                            deck.title,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             deck.subject,
@@ -88,7 +102,8 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
                             value: deck.cards.isEmpty
                                 ? 0
                                 : deck.masteredCount / deck.cards.length,
-                            caption: '${deck.masteredCount}/${deck.cards.length} mastered',
+                            caption:
+                                '${deck.masteredCount}/${deck.cards.length} mastered',
                           ),
                         ],
                       ),
@@ -100,7 +115,14 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
             Text('Mock exams', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 10),
             if (exams.isEmpty)
-              const EmptyHint(message: 'Build a practice exam when you are ready.')
+              const Center(
+                child: EmptyHint(
+                  icon: Icons.quiz_outlined,
+                  title: 'No mock exams yet',
+                  message: 'Build a practice exam when you are ready.',
+                  subtitle: 'Use the button below to create one.',
+                ),
+              )
             else
               ...exams.map(
                 (MockExam exam) => Padding(
@@ -108,7 +130,10 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
                   child: InkWell(
                     onTap: () {
                       final StudyProvider study = context.read<StudyProvider>();
-                      study.startQuiz(title: exam.title, questions: exam.questions);
+                      study.startQuiz(
+                        title: exam.title,
+                        questions: exam.questions,
+                      );
                       Navigator.of(context).pushNamed(
                         AppRoutes.quiz,
                         arguments: <String, dynamic>{
@@ -128,7 +153,12 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Text(exam.title, style: Theme.of(context).textTheme.titleMedium),
+                                Text(
+                                  exam.title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${exam.questions.length} ${pluralize(exam.questions.length, 'question')} \u00B7 ${exam.timeLimitMin} min',
@@ -150,7 +180,8 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
               ),
             const SizedBox(height: 16),
             TextButton.icon(
-              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.mockBuilder),
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.mockBuilder),
               icon: const Icon(Icons.add),
               label: const Text('Build a mock exam'),
             ),
