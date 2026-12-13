@@ -246,6 +246,18 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
           ],
           const SizedBox(height: 10),
           _IdDocumentStrip(request: request),
+          if (reviewed && request.status == 'approved') ...<Widget>[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PillButton(
+                label: busy ? 'Please wait…' : 'Revoke',
+                variant: PillButtonVariant.text,
+                expanded: false,
+                onPressed: busy ? null : () => _revoke(request),
+              ),
+            ),
+          ],
           if (!reviewed) ...<Widget>[
             const SizedBox(height: 12),
             Row(
@@ -306,6 +318,47 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
       debugPrint('[ADMIN] review failed: $e');
       if (mounted) {
         messenger.showSnackBar(SnackBar(content: Text('Review failed: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy.remove(request.uid));
+    }
+  }
+
+  Future<void> _revoke(VerificationRequest request) async {
+    final String name = request.displayName.isEmpty
+        ? 'this tutor'
+        : request.displayName;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => ConfirmDialog(
+        title: 'Revoke verification',
+        message:
+            '$name will return to the pending queue and lose their Verified status. Continue?',
+        confirmLabel: 'Revoke',
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final String? adminUid = context.read<AuthProvider>().currentUser?.uid;
+    if (adminUid == null) return;
+    setState(() => _busy.add(request.uid));
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<FirestoreService>().revokeVerification(
+        requestId: request.uid,
+        tutorUid: request.uid,
+        adminUid: adminUid,
+      );
+      if (mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Moved back to pending.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('[ADMIN] revoke failed: $e');
+      if (mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Could not revoke. Try again.')),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy.remove(request.uid));

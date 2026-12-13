@@ -840,6 +840,26 @@ class FirestoreService {
     await batch.commit();
   }
 
+  /// Re-opens a reviewed application. Rules whitelist keeps keys in place,
+  /// hence null rather than FieldValue.delete().
+  Future<void> revokeVerification({
+    required String requestId,
+    required String tutorUid,
+    required String adminUid,
+  }) async {
+    final WriteBatch batch = _firestore.batch();
+    batch.update(verificationRequests.doc(requestId), <String, dynamic>{
+      'status': 'pending',
+      'reviewedBy': null,
+      'reviewedAt': null,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    batch.update(tutors.doc(tutorUid), <String, dynamic>{
+      'verificationStatus': 'pending',
+    });
+    await batch.commit();
+  }
+
   List<Booking> _bookingsFromSnapshot(
     QuerySnapshot<Map<String, dynamic>> snapshot,
   ) {
