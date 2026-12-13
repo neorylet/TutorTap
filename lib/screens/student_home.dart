@@ -314,7 +314,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               ),
               const SizedBox(height: 8),
               SizedBox(
-                height: 176,
+                height: 140,
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (Rect bounds) {
