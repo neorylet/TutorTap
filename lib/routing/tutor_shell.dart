@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
+import '../providers/shell_nav_controller.dart';
 import '../screens/tutor_classroom.dart';
 import '../screens/tutor_dashboard.dart';
 import '../screens/tutor_earnings.dart';
@@ -26,6 +28,10 @@ class _TutorShellState extends State<TutorShell> {
 
   @override
   Widget build(BuildContext context) {
+    final int? pendingTab = context.watch<ShellNavController>().take();
+    if (pendingTab != null) {
+      _index = pendingTab.clamp(0, _pages.length - 1).toInt();
+    }
     return Scaffold(
       backgroundColor: AppColors.page,
       body: IndexedStack(index: _index, children: _pages),

@@ -10,6 +10,7 @@ import 'providers/booking_provider.dart';
 import 'providers/catalog_provider.dart';
 import 'providers/chat_provider.dart';
 import 'providers/classroom_provider.dart';
+import 'providers/shell_nav_controller.dart';
 import 'providers/study_provider.dart';
 import 'routing/app_routes.dart';
 import 'routing/auth_gate.dart';
@@ -39,10 +40,13 @@ Future<void> main() async {
   final CloudinaryService cloudinaryService = CloudinaryService();
   final CatalogProvider catalogProvider = CatalogProvider(firestoreService);
   final BookingProvider bookingProvider = BookingProvider(firestoreService);
-  final ClassroomProvider classroomProvider =
-      ClassroomProvider(firestoreService, cloudinaryService);
+  final ClassroomProvider classroomProvider = ClassroomProvider(
+    firestoreService,
+    cloudinaryService,
+  );
   final StudyProvider studyProvider = StudyProvider(firestoreService);
   final ChatProvider chatProvider = ChatProvider(firestoreService);
+  final ShellNavController shellNavController = ShellNavController();
 
   AppUser? previousUser = authProvider.currentUser;
   authProvider.addListener(() {
@@ -65,6 +69,7 @@ Future<void> main() async {
       classroomProvider: classroomProvider,
       studyProvider: studyProvider,
       chatProvider: chatProvider,
+      shellNavController: shellNavController,
     ),
   );
 }
@@ -79,6 +84,7 @@ class TutorTapApp extends StatelessWidget {
     required this.classroomProvider,
     required this.studyProvider,
     required this.chatProvider,
+    required this.shellNavController,
   });
 
   final AuthProvider authProvider;
@@ -88,6 +94,7 @@ class TutorTapApp extends StatelessWidget {
   final ClassroomProvider classroomProvider;
   final StudyProvider studyProvider;
   final ChatProvider chatProvider;
+  final ShellNavController shellNavController;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +109,9 @@ class TutorTapApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<StudyProvider>.value(value: studyProvider),
         ChangeNotifierProvider<ChatProvider>.value(value: chatProvider),
+        ChangeNotifierProvider<ShellNavController>.value(
+          value: shellNavController,
+        ),
       ],
       child: MaterialApp(
         title: 'TutorTap',
@@ -130,7 +140,11 @@ class FirebaseErrorScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, color: AppColors.danger, size: 64),
+                const Icon(
+                  Icons.error_outline,
+                  color: AppColors.danger,
+                  size: 64,
+                ),
                 const SizedBox(height: 16),
                 const Text(
                   'Firebase Initialization Failed',
